@@ -1,0 +1,564 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--surface:#0f0f1a;--card:#13131f;--border:#1a1a2e;
+  --red:#c0392b;--red2:#e74c3c;--green:#00ff41;--green-dim:#00aa2a;
+  --amber:#ff6b00;--text:#c8c8d4;--text-dim:#5a5a72;
+  --mono:'Share Tech Mono',monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh}
+#app{max-width:680px;margin:0 auto;padding:0}
+.scanlines{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px)}
+.hdr{background:var(--surface);border-bottom:1px solid var(--red);padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:10}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite;flex-shrink:0}
+.hdr-txt{font-size:10px;color:var(--red);letter-spacing:2px}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.lvl-badge{font-size:10px;color:var(--text-dim);border:1px solid var(--border);padding:2px 8px}
+.timer{font-size:12px;color:var(--amber);letter-spacing:2px;min-width:60px;text-align:right}
+.timer.danger{color:var(--red);animation:pulse 0.6s infinite}
+.prog{display:flex;gap:3px;padding:0 16px;margin-top:1px;background:var(--surface);padding-bottom:8px}
+.ps{height:3px;flex:1;background:var(--border);transition:background 0.3s}
+.ps.done{background:var(--green)}
+.ps.active{background:var(--amber)}
+.panel{margin:14px 16px 0;background:var(--card);border:1px solid var(--border);padding:14px 16px}
+.panel.red-l{border-left:3px solid var(--red)}
+.panel.amber-l{border-left:3px solid var(--amber)}
+.panel.green-l{border-left:3px solid var(--green)}
+.plabel{font-size:9px;letter-spacing:3px;margin-bottom:8px}
+.plabel.r{color:var(--red)}.plabel.a{color:var(--amber)}.plabel.g{color:var(--green)}.plabel.d{color:var(--text-dim)}
+.ptxt{font-size:12px;line-height:1.75;color:var(--text)}
+.ptxt em{color:var(--amber);font-style:normal}
+.ptxt .lvl-name{color:var(--amber);font-size:10px;letter-spacing:2px;display:block;margin-bottom:8px}
+.hint-wrap{margin:10px 16px 0;background:var(--card);border:1px solid var(--border)}
+.hint-btn{width:100%;background:none;border:none;color:var(--text-dim);font-family:var(--mono);font-size:10px;letter-spacing:2px;padding:9px 14px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px}
+.hint-btn:hover{color:var(--text)}
+.hint-body{display:none;border-top:1px solid var(--border);padding:8px 14px}
+.hint-body.open{display:block}
+.hint-item{font-size:11px;color:var(--text-dim);line-height:1.6;padding:5px 0;border-bottom:1px solid var(--border)}
+.hint-item:last-child{border-bottom:none}
+.hn{color:var(--red);margin-right:6px}
+.opts{margin:12px 16px 0}
+.olabel{font-size:9px;color:var(--text-dim);letter-spacing:3px;margin-bottom:8px}
+.obtn{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:11px 14px;margin-bottom:6px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;transition:border-color 0.2s,background 0.2s}
+.obtn:hover{border-color:var(--amber);background:#1a1500}
+.obtn:disabled{cursor:default}
+.obtn.correct{border-color:var(--green);background:#001a08;color:var(--green)}
+.obtn.wrong{border-color:var(--red);background:#1a0005;color:var(--red);animation:shake 0.4s}
+.okey{font-size:10px;color:var(--text-dim);border:1px solid var(--border);padding:1px 5px;min-width:20px;text-align:center;flex-shrink:0}
+.obtn.correct .okey{border-color:var(--green);color:var(--green)}
+.obtn.wrong .okey{border-color:var(--red);color:var(--red)}
+.result{display:none;margin:12px 16px 0;padding:14px 16px;background:var(--card);border:1px solid}
+.result.suc{border-color:var(--green);border-left:3px solid var(--green)}
+.result.fail{border-color:var(--red);border-left:3px solid var(--red)}
+.rtxt{font-size:12px;line-height:1.6;margin-bottom:10px}
+.result.suc .rtxt{color:var(--green)}
+.result.fail .rtxt{color:var(--red)}
+.ucode{font-size:13px;letter-spacing:4px;color:var(--green);background:#001a08;border:1px solid var(--green);padding:10px 14px;margin-bottom:12px;display:none}
+.nbtn{background:none;border:1px solid var(--green);color:var(--green);font-family:var(--mono);font-size:11px;padding:9px 18px;cursor:pointer;letter-spacing:2px;width:100%;display:none}
+.nbtn:hover{background:#001a08}
+.att{margin:0 16px;padding:7px 0;font-size:10px;color:var(--text-dim);letter-spacing:1px;border-bottom:1px solid var(--border)}
+.att span{color:var(--red)}
+.code-gate{margin:14px 16px 0;background:var(--card);border:1px solid var(--amber);padding:16px}
+.cg-label{font-size:9px;color:var(--amber);letter-spacing:3px;margin-bottom:10px}
+.cg-txt{font-size:12px;color:var(--text);line-height:1.6;margin-bottom:14px}
+.cg-input{width:100%;background:#0a0a0f;border:1px solid var(--amber);color:var(--green);font-family:var(--mono);font-size:13px;padding:10px 12px;letter-spacing:3px;text-transform:uppercase;outline:none;margin-bottom:8px}
+.cg-input:focus{border-color:var(--green)}
+.cg-input::placeholder{color:var(--text-dim);font-size:11px;letter-spacing:1px;text-transform:none}
+.cg-btn{background:none;border:1px solid var(--amber);color:var(--amber);font-family:var(--mono);font-size:11px;padding:9px 18px;cursor:pointer;letter-spacing:2px;width:100%}
+.cg-btn:hover{background:#1a1500}
+.cg-err{font-size:11px;color:var(--red);margin-top:6px;display:none;letter-spacing:1px}
+.death-screen{display:none;margin:20px 16px;background:var(--card);border:1px solid var(--red);padding:24px 16px;text-align:center}
+.ds-title{font-size:16px;color:var(--red);letter-spacing:4px;margin-bottom:14px}
+.ds-txt{font-size:12px;color:var(--text-dim);line-height:1.7;margin-bottom:18px}
+.ds-btn{background:none;border:1px solid var(--red);color:var(--red);font-family:var(--mono);font-size:11px;padding:10px 20px;cursor:pointer;letter-spacing:2px;width:100%}
+.ds-btn:hover{background:#1a0005}
+.final-screen{display:none;margin:16px;padding:24px 16px;background:var(--card);border:1px solid var(--green);text-align:center}
+.ft{font-size:16px;color:var(--green);letter-spacing:4px;margin-bottom:14px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0;text-align:left}
+.fcard{background:#001a08;border:1px solid var(--green);padding:9px 12px}
+.fcard-lv{font-size:9px;color:var(--green);letter-spacing:2px;margin-bottom:3px}
+.fcard-code{font-size:10px;color:var(--text-dim);letter-spacing:2px}
+.ftxt{font-size:10px;color:var(--text-dim);line-height:1.9;letter-spacing:1px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes glitch{0%,94%,100%{opacity:1;transform:none}95%{opacity:.8;transform:translateX(2px)}97%{transform:translateX(-2px)}}
+.glitch{animation:glitch 5s infinite}
+</style>
+<div class="scanlines"></div>
+<div id="app">
+  <div class="hdr">
+    <div class="dot"></div>
+    <div class="hdr-txt">VON NEUMANN TRAP v2.0 — SISTEMA CORROMPIDO</div>
+    <div class="hdr-right">
+      <div class="lvl-badge" id="lvl-badge">NIV 1/7</div>
+      <div class="timer" id="timer">10:00</div>
+    </div>
+  </div>
+  <div class="prog" id="prog"></div>
+  <div id="game-area"></div>
+  <div class="death-screen" id="death-screen">
+    <div class="ds-title" id="ds-title">// MEMORIA BORRADA //</div>
+    <div class="ds-txt" id="ds-msg"></div>
+    <button class="ds-btn" onclick="hardReset()">▶ REINICIAR DESDE NIVEL 1</button>
+  </div>
+  <div class="final-screen" id="final-screen"></div>
+</div>
+<script>
+const LEVELS = [
+  {
+    title:"NIVEL 1 — EL DESPERTAR DE LA CPU",
+    status:"ALERTA: Reloj del sistema iniciado. Memoria crítica en riesgo.",
+    narrative:`Has despertado dentro del <em>Registro de Instrucción</em> de una CPU antigua. El reloj corre. Las señales eléctricas vibran a tu alrededor como estática. Si no sincronizas los componentes de la arquitectura Von Neumann en tiempo, <em>la memoria se borrará para siempre</em>. Y tú con ella.`,
+    puzzle:`Soy el cuello de botella más famoso de la informática. Permito que datos e instrucciones viajen, pero <em>no al mismo tiempo</em>, obligando a la CPU a esperar. Además, necesito un registro que apunte exactamente a la próxima celda de memoria. Suma mi nombre con las siglas de ese registro. Esa combinación es tu llave de salida.`,
+    hints:[
+      `El problema de compartir el mismo bus para datos e instrucciones se conoce como "El ________ de Von Neumann".`,
+      `El registro que guarda la dirección de la próxima instrucción NO es el IR. Es el Program Counter: PC.`,
+    ],
+    options:[
+      {key:"A",text:"Bus de control + IR",correct:false},
+      {key:"B",text:"Cuello de botella de Von Neumann + PC",correct:true},
+      {key:"C",text:"Memoria Caché + MAR",correct:false},
+      {key:"D",text:"Unidad de Control + ALU",correct:false},
+    ],
+    code:"CPU_VON_77",
+    successMsg:`El registro se sincroniza. La señal de reloj recupera su cadencia. Una grieta se abre en el bus de datos... <em>escápate antes de que se cierre.</em>`,
+    failMsg:`ERROR DE SEGMENTO. La CPU reinicia el ciclo. El cuello de botella y el registro son dos pistas distintas.`,
+  },
+  {
+    title:"NIVEL 2 — EL CAOS DE LA RAM",
+    status:"MEMORIA VOLÁTIL — FRAGMENTACIÓN CRÍTICA DETECTADA",
+    narrative:`Lograste salir de la CPU, pero has caído dentro de la <em>Memoria RAM</em>. El Sistema Operativo intenta asignar espacio para un proceso pesado, pero está todo fragmentado. El administrador de recursos colapsa a tu alrededor. Hay procesos muertos por todas partes. <em>Si no escapas, el apagado te borrará junto con ellos.</em>`,
+    puzzle:`Para ejecutar un programa, el SO lo carga en la RAM. Pero la RAM es volátil. Si un proceso <em>se queda esperando una operación de Entrada/Salida (I/O)</em>, el Planificador debe sacarlo del estado de Ejecución para no congelar la CPU. ¿A qué estado pasa ese proceso?`,
+    hints:[
+      `Los tres estados básicos de un proceso son: Listo, Ejecución y ___________.`,
+      `Piensa en un semáforo en rojo. El proceso no puede avanzar hasta recibir lo que pidió al dispositivo externo.`,
+    ],
+    options:[
+      {key:"A",text:"Bloqueado / Espera",correct:true},
+      {key:"B",text:"Terminado",correct:false},
+      {key:"C",text:"Listo",correct:false},
+      {key:"D",text:"Suspendido",correct:false},
+    ],
+    code:"RAM_BLOCK_99",
+    successMsg:`El proceso se libera. La RAM respira. Un sector de memoria se despeja lo suficiente para que te cueles entre los bits. <em>Sigue adelante.</em>`,
+    failMsg:`KERNEL PANIC. El planificador colapsa. Revisa los tres estados de un proceso — no todos significan lo mismo.`,
+  },
+  {
+    title:"NIVEL 3 — EL LABERINTO DE LAS PÁGINAS",
+    status:"TABLA DE PÁGINAS CORROMPIDA — FALLO DE TRADUCCIÓN",
+    narrative:`La Memoria Virtual se ha activado. El espacio se divide en <em>páginas y marcos</em>. Pero la Tabla de Páginas fue corrompida por un proceso parásito. Estás atrapado entre direcciones lógicas que no apuntan a ningún marco físico. Cada paso puede caer en el vacío.`,
+    puzzle:`Un proceso genera una dirección lógica con número de página <em>p</em> y desplazamiento <em>d</em>. Al consultar la Tabla de Páginas, el bit de validez está en 0: la página no está en RAM. ¿Cómo se llama el evento que obliga al SO a ir a buscarla al disco secundario?`,
+    hints:[
+      `No es un error fatal — es una interrupción controlada del sistema operativo.`,
+      `En inglés se llama "Page Fault". En español: "Fallo de ______".`,
+    ],
+    options:[
+      {key:"A",text:"Fragmentación Externa",correct:false},
+      {key:"B",text:"Desborde de Segmento",correct:false},
+      {key:"C",text:"Error de Bus",correct:false},
+      {key:"D",text:"Fallo de Página",correct:true},
+    ],
+    code:"PAGE_FAULT_404",
+    successMsg:`La página es localizada en disco y cargada en un marco libre. La tabla se reconstruye bit a bit. <em>Un nivel más. El último no lo es.</em>`,
+    failMsg:`TRADUCCIÓN FALLIDA. El término que buscas describe exactamente lo que ocurre cuando una página no está en RAM.`,
+  },
+  {
+    title:"NIVEL 4 — LA SENTENCIA DE LRU",
+    status:"THRASHING INMINENTE — DECISIÓN DE REEMPLAZO REQUERIDA",
+    narrative:`Has llegado a la zona de reemplazo. El disco está saturado. Para traer la página que necesitas, el SO debe <em>expulsar una página de la RAM</em>. El algoritmo es LRU — Least Recently Used. Si señalas la página equivocada, el sistema entrará en <em>Thrashing eterno</em>. Quedarás atrapado en un bucle infinito de paginación.`,
+    puzzle:`Tienes 3 marcos vacíos. Secuencia de referencias: <em>1, 2, 3, 1, 4</em>. Siguiendo LRU estrictamente — reemplazar la página que lleva más tiempo sin usarse — cuando llega la página 4, ¿qué página debe ser expulsada?`,
+    hints:[
+      `Paso a paso: 1 entra al marco 1. 2 al marco 2. 3 al marco 3. Memoria llena: [1, 2, 3].`,
+      `Luego se accede al 1 de nuevo. ¡Atención! Eso actualiza su marca de tiempo — ya no es "la más vieja". ¿Quién queda sin tocarse?`,
+    ],
+    options:[
+      {key:"A",text:"La página 1",correct:false},
+      {key:"B",text:"La página 3",correct:false},
+      {key:"C",text:"Ninguna — se produce error",correct:false},
+      {key:"D",text:"La página 2",correct:true},
+    ],
+    code:"LRU_CLEAR_44",
+    successMsg:`El Thrashing cede. La página correcta fue expulsada. El sistema respira. <em>Pero aún no has terminado.</em>`,
+    failMsg:`LRU MAL APLICADO. El Thrashing se intensifica. Traza la secuencia paso a paso y marca cuándo se usó cada página por última vez.`,
+  },
+  {
+    title:"NIVEL 5 — LA FRAGMENTACIÓN DEL CÓDIGO",
+    status:"TABLA DE SEGMENTOS CORROMPIDA — HUECOS DETECTADOS",
+    narrative:`El sistema operativo intenta reorganizar los programas en unidades lógicas. Ya no estamos en bloques de tamaño fijo, sino en segmentos de tamaño variable: funciones, datos, pila. Estás atrapado en la <em>Tabla de Segmentos</em>. La memoria física está llena de huecos dispersos que no puedes usar.`,
+    puzzle:`A diferencia de la paginación, la segmentación divide la memoria en trozos de tamaño variable según las necesidades lógicas del programa. Al liberar y asignar segmentos distintos a lo largo del tiempo, la memoria física se llena de pequeños huecos vacíos dispersos entre los segmentos ocupados. Aunque la suma total de esos huecos sea suficiente para un nuevo segmento, al estar <em>separados no se pueden usar</em>. ¿Cómo se llama este tipo específico de desperdicio de memoria?`,
+    hints:[
+      `Ocurre fuera de los segmentos asignados, en el espacio libre de la RAM.`,
+      `Su nombre técnico es Fragmentación ____________.`,
+    ],
+    options:[
+      {key:"A",text:"Fragmentación Interna",correct:false},
+      {key:"B",text:"Paginación Inversa",correct:false},
+      {key:"C",text:"Fragmentación Externa",correct:true},
+      {key:"D",text:"Compactación Dinámica",correct:false},
+    ],
+    code:"SEG_FRAGMENT_55",
+    successMsg:`Los huecos son identificados y mapeados. La tabla de segmentos se reconstruye. <em>Dos niveles más. El sistema sigue resistiendo.</em>`,
+    failMsg:`SEGMENTO INVÁLIDO. La diferencia entre fragmentación interna y externa está en dónde ocurre el desperdicio.`,
+  },
+  {
+    title:"NIVEL 6 — EL DICTADOR DEL TIEMPO",
+    status:"COLA ROUND ROBIN ACTIVA — QUANTUM EN CUENTA REGRESIVA",
+    narrative:`El planificador de corto plazo te ha detectado. Para procesar tu solicitud de escape junto a las demás tareas del sistema, te ha metido en una <em>cola Round Robin</em>. Un reloj cuántico dictamina cuánto tiempo tienes antes de ser desalojado. Si no respondes correctamente, el planificador te elimina de la cola para siempre.`,
+    puzzle:`El algoritmo Round Robin asigna a cada proceso una pequeña unidad de tiempo de CPU llamada <em>Quantum (q)</em>. Si un proceso no termina de ejecutarse antes de que expire su Quantum, ocurre una interrupción por reloj. ¿Qué hace el Sistema Operativo con ese proceso interrumpido?`,
+    hints:[
+      `El proceso no ha terminado ni está esperando I/O — simplemente se le acabó su turno.`,
+      `Debe volver a la fila a esperar que los demás tengan su oportunidad.`,
+    ],
+    options:[
+      {key:"A",text:"Lo devuelve a la cola de 'Listos' (Ready) para esperar su próximo turno.",correct:true},
+      {key:"B",text:"Lo pasa al estado 'Bloqueado' hasta que el usuario presione una tecla.",correct:false},
+      {key:"C",text:"Lo elimina del sistema por exceder el tiempo de uso.",correct:false},
+      {key:"D",text:"Lo mantiene en 'Ejecución' si es el proceso más importante.",correct:false},
+    ],
+    code:"QUANTUM_TIME_66",
+    successMsg:`El quantum expira y el sistema te devuelve a la cola. Pero esta vez es tu turno de escapar. <em>Un nivel más. El último.</em>`,
+    failMsg:`QUANTUM EXPIRADO. El planificador no elimina procesos por exceder el tiempo — los redistribuye. Piensa en una fila circular.`,
+  },
+  {
+    title:"NIVEL 7 — EL REFRESCO ELÉCTRICO",
+    status:"CARGA DE CAPACITORES DRENÁNDOSE — DATOS EN PELIGRO",
+    narrative:`Estás en los transistores y capacitores microscópicos de una celda de memoria <em>DRAM</em>. Los capacitores pierden su carga eléctrica constantemente. Si no activas el mecanismo de mantenimiento en tiempo, la información de tu escape se desvanecerá en milisegundos. Todo lo que has avanzado, borrado.`,
+    puzzle:`Las memorias RAM dinámicas (DRAM) guardan los bits en forma de carga eléctrica. Como esta carga se drena rápidamente, la memoria requiere un circuito electrónico que lea y reescriba constantemente cada celda <em>miles de veces por segundo</em>. ¿Cómo se llama este proceso vital sin el cual la RAM perdería todos sus datos incluso estando encendida?`,
+    hints:[
+      `En inglés se le conoce como "Memory Refresh".`,
+      `Traducido al español, es el ciclo o proceso de ____________ de la memoria.`,
+    ],
+    options:[
+      {key:"A",text:"Formateo Dinámico",correct:false},
+      {key:"B",text:"Sincronización de Bus",correct:false},
+      {key:"C",text:"Paginación por Demanda",correct:false},
+      {key:"D",text:"Ciclo de Refresco",correct:true},
+    ],
+    code:"SYSTEM_BOOT_SUCCESS_77",
+    successMsg:``,
+    failMsg:`CARGA AGOTADA. El proceso que buscas es el que mantiene vivos los datos en la DRAM — piensa en "refrescar" una pantalla.`,
+  },
+];
+
+const TOTAL_TIME = 600;
+let currentLevel = 0;
+let attempts = 0;
+let globalFailures = 0; // contador global de errores (max 4)
+let answered = false;
+let timerInterval = null;
+let timeLeft = TOTAL_TIME;
+let gameActive = true;
+let awaitingCode = false;
+let pendingLevel = 0;
+
+function pad(n){return n<10?'0'+n:n}
+
+function startTimer(){
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    if(!gameActive) return;
+    timeLeft--;
+    const m = Math.floor(timeLeft/60);
+    const s = timeLeft%60;
+    const el = document.getElementById('timer');
+    if(el){
+      el.textContent = pad(m)+':'+pad(s);
+      el.className = timeLeft<=60?'timer danger':'timer';
+    }
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      triggerDeath('// TIEMPO AGOTADO //', 'El reloj del sistema llegó a cero. Los capacitores se drenaron. La memoria fue borrada por completo. No queda rastro de tu intento de escape.');
+    }
+  },1000);
+}
+
+function triggerDeath(title, msg){
+  gameActive = false;
+  document.getElementById('game-area').style.display = 'none';
+  const ds = document.getElementById('death-screen');
+  document.getElementById('ds-title').textContent = title;
+  document.getElementById('ds-msg').textContent = msg;
+  ds.style.display = 'block';
+}
+
+function hardReset(){
+  currentLevel = 0;
+  attempts = 0;
+  globalFailures = 0;
+  answered = false;
+  awaitingCode = false;
+  pendingLevel = 0;
+  timeLeft = TOTAL_TIME;
+  gameActive = true;
+  document.getElementById('death-screen').style.display = 'none';
+  document.getElementById('final-screen').style.display = 'none';
+  document.getElementById('game-area').style.display = 'block';
+  const el = document.getElementById('timer');
+  if(el){el.textContent='10:00';el.className='timer';}
+  startTimer();
+  renderLevel();
+}
+
+function updateProgress(){
+  const prog = document.getElementById('prog');
+  let html='';
+  for(let i=0;i<7;i++){
+    let cls='ps';
+    if(i<currentLevel) cls='ps done';
+    else if(i===currentLevel) cls='ps active';
+    html+=`<div class="${cls}"></div>`;
+  }
+  prog.innerHTML=html;
+  const badge = document.getElementById('lvl-badge');
+  if(badge) badge.textContent=`NIV ${currentLevel+1}/7`;
+}
+
+function renderLevel(){
+  const L = LEVELS[currentLevel];
+  answered = false;
+  attempts = 0;
+  updateProgress();
+  document.getElementById('game-area').innerHTML = `
+    <div class="att">INTENTOS: <span id="att-display">0</span> &nbsp;|&nbsp; MAX: 3 &nbsp;|&nbsp; FALLOS GLOBALES: <span id="gfail-display" style="color:var(--red)">${globalFailures}</span>/4 &nbsp;|&nbsp; <span style="color:var(--text-dim)">${L.status}</span></div>
+    <div class="panel red-l">
+      <div class="plabel r">// SITUACIÓN //</div>
+      <span class="ptxt lvl-name glitch">${L.title}</span>
+      <div class="ptxt">${L.narrative}</div>
+    </div>
+    <div class="panel amber-l">
+      <div class="plabel a">// ACERTIJO //</div>
+      <div class="ptxt">${L.puzzle}</div>
+    </div>
+    <div class="hint-wrap">
+      <button class="hint-btn" onclick="toggleHints(this)">
+        <i class="ti ti-eye" aria-hidden="true" style="font-size:13px"></i>
+        MOSTRAR PISTAS DE EMERGENCIA
+      </button>
+      <div class="hint-body" id="hints-body">
+        ${L.hints.map((h,i)=>`<div class="hint-item"><span class="hn">[${i+1}]</span>${h}</div>`).join('')}
+      </div>
+    </div>
+    <div class="opts">
+      <div class="olabel">// ELIGE TU RESPUESTA //</div>
+      ${L.options.map((o,idx)=>`
+        <button class="obtn" id="opt-${idx}" onclick="selectOption(${idx},${o.correct})">
+          <span class="okey">${o.key}</span>${o.text}
+        </button>`).join('')}
+    </div>
+    <div class="result" id="result-panel">
+      <div class="plabel" id="result-label"></div>
+      <div class="rtxt" id="result-text"></div>
+      <div class="ucode" id="unlock-code"></div>
+      <button class="nbtn" id="next-btn"></button>
+    </div>
+  `;
+}
+
+function renderCodeGate(levelIdx){
+  const prevLevel = LEVELS[levelIdx-1];
+  document.getElementById('game-area').innerHTML = `
+    <div class="panel amber-l" style="margin-top:14px">
+      <div class="plabel a">// PUERTA DE SEGURIDAD — NIVEL ${levelIdx+1} //</div>
+      <div class="ptxt" style="margin-bottom:0">Para acceder al siguiente sector de memoria, debes ingresar el código obtenido en el nivel anterior. Una entrada incorrecta reiniciará el sistema desde el origen.</div>
+    </div>
+    <div class="code-gate">
+      <div class="cg-label">// INGRESA EL CÓDIGO DE NIVEL ${levelIdx} //</div>
+      <div class="cg-txt">El código fue mostrado al completar el nivel anterior. Ingrésalo exactamente como aparecía — en mayúsculas, sin espacios extras.</div>
+      <input class="cg-input" id="code-input" type="text" placeholder="Ingresa el código aquí..." autocomplete="off" spellcheck="false" />
+      <button class="cg-btn" onclick="checkCode(${levelIdx})">▶ VERIFICAR CÓDIGO</button>
+      <div class="cg-err" id="cg-err">CÓDIGO INCORRECTO — ACCESO DENEGADO. REINICIANDO...</div>
+    </div>
+  `;
+  updateProgress();
+  setTimeout(()=>{
+    const inp = document.getElementById('code-input');
+    if(inp){
+      inp.addEventListener('keydown',(e)=>{if(e.key==='Enter') checkCode(levelIdx);});
+    }
+  },100);
+}
+
+function checkCode(levelIdx){
+  const inp = document.getElementById('code-input');
+  if(!inp) return;
+  const val = inp.value.trim().toUpperCase();
+  const expected = LEVELS[levelIdx-1].code.toUpperCase();
+  if(val === expected){
+    currentLevel = levelIdx;
+    awaitingCode = false;
+    renderLevel();
+  } else {
+    globalFailures++;
+    const err = document.getElementById('cg-err');
+    if(err) err.style.display='block';
+    inp.style.borderColor='var(--red)';
+    const deathMsg = globalFailures>=4
+      ? `FALLO CRÍTICO: Has acumulado 4 errores en toda la sesión. El sistema ejecutó un borrado de emergencia completo.`
+      : `Acceso denegado. El código ingresado no coincide con la llave del nivel ${levelIdx}. El sistema ha detectado una intrusión y ha borrado todos los registros de tu sesión.`;
+    setTimeout(()=>{
+      triggerDeath(globalFailures>=4 ? '// FALLO CRÍTICO //' : '// CÓDIGO INCORRECTO //', deathMsg);
+    }, 1800);
+  }
+}
+
+function toggleHints(btn){
+  const body = document.getElementById('hints-body');
+  if(!body) return;
+  body.classList.toggle('open');
+  btn.innerHTML = body.classList.contains('open')
+    ? '<i class="ti ti-eye-off" aria-hidden="true" style="font-size:13px"></i> OCULTAR PISTAS'
+    : '<i class="ti ti-eye" aria-hidden="true" style="font-size:13px"></i> MOSTRAR PISTAS DE EMERGENCIA';
+}
+
+function selectOption(idx, correct){
+  if(answered || !gameActive) return;
+  const L = LEVELS[currentLevel];
+
+  const btn = document.getElementById('opt-'+idx);
+  const panel = document.getElementById('result-panel');
+  const label = document.getElementById('result-label');
+  const text = document.getElementById('result-text');
+  const code = document.getElementById('unlock-code');
+  const next = document.getElementById('next-btn');
+  if(!btn||!panel||!label||!text||!code||!next) return;
+
+  if(correct){
+    answered = true;
+    btn.className='obtn correct';
+    panel.className='result suc';
+    panel.style.display='block';
+    label.textContent='// ACCESO CONCEDIDO //';
+    label.className='plabel g';
+
+    if(currentLevel===6){
+      text.innerHTML=`Has identificado el Ciclo de Refresco. Los capacitores se estabilizan. El sistema operativo reinicia limpiamente. <em>Pero la trampa aún no está desactivada. Introduce el código final para cerrar el sistema.</em>`;
+      code.style.display='block';
+      code.textContent=`CÓDIGO FINAL: ${L.code}`;
+      next.style.display='block';
+      next.textContent='>> INGRESAR CÓDIGO FINAL DE ESCAPE';
+      next.onclick=showFinalCodeGate;
+    } else {
+      text.innerHTML = L.successMsg;
+      code.style.display='block';
+      code.textContent=`CÓDIGO DE NIVEL: ${L.code}`;
+      next.style.display='block';
+      next.textContent=`>> CONTINUAR AL NIVEL ${currentLevel+2}`;
+      next.onclick=()=>{ renderCodeGate(currentLevel+1); };
+    }
+  } else {
+    attempts++;
+    globalFailures++;
+    const attEl = document.getElementById('att-display');
+    if(attEl) attEl.textContent = attempts;
+    const gfEl = document.getElementById('gfail-display');
+    if(gfEl) gfEl.textContent = globalFailures;
+
+    btn.className='obtn wrong';
+    setTimeout(()=>{ if(btn) btn.className='obtn'; },500);
+    panel.className='result fail';
+    panel.style.display='block';
+
+    if(globalFailures>=4){
+      label.textContent=`// FALLO CRÍTICO — 4 ERRORES GLOBALES //`;
+      label.className='plabel r';
+      text.innerHTML = L.failMsg + '<br><br><em>FALLO CRÍTICO: 4 errores acumulados en toda la sesión. El sistema ejecuta un borrado de emergencia...</em>';
+      for(let i=0;i<L.options.length;i++){
+        const b=document.getElementById('opt-'+i);
+        if(b) b.disabled=true;
+      }
+      setTimeout(()=>{
+        triggerDeath('// FALLO CRÍTICO //', `Has cometido 4 errores en total durante la sesión. El sistema operativo detectó una amenaza persistente y ejecutó un borrado de emergencia completo. Todos los registros han sido eliminados.`);
+      },2000);
+    } else if(attempts>=3){
+      label.textContent=`// ERROR — INTENTO ${attempts}/3 //`;
+      label.className='plabel r';
+      text.innerHTML = L.failMsg + '<br><br><em>MEMORIA BORRADA. 3 intentos fallidos en este nivel. Reiniciando sistema...</em>';
+      for(let i=0;i<L.options.length;i++){
+        const b=document.getElementById('opt-'+i);
+        if(b) b.disabled=true;
+      }
+      setTimeout(()=>{
+        triggerDeath('// MEMORIA BORRADA //', `Tres intentos fallidos en el nivel ${currentLevel+1}. El sistema operativo detectó corrupción crítica y ejecutó un borrado de emergencia. Todos los registros de tu sesión han sido eliminados.`);
+      },2000);
+    } else {
+      label.textContent=`// ERROR — INTENTO ${attempts}/3 | FALLOS GLOBALES: ${globalFailures}/4 //`;
+      label.className='plabel r';
+      text.innerHTML = L.failMsg;
+    }
+  }
+}
+
+function showFinalCodeGate(){
+  document.getElementById('game-area').innerHTML = `
+    <div class="panel amber-l" style="margin-top:14px">
+      <div class="plabel a">// PROTOCOLO DE CIERRE — VERIFICACIÓN FINAL //</div>
+      <div class="ptxt" style="margin-bottom:0">Has llegado al núcleo del sistema. Para desactivar la <em>VON NEUMANN TRAP</em> de forma definitiva, debes ingresar el código de sistema obtenido al completar el nivel 7.<br><br>Una entrada incorrecta borrará todos los registros y reiniciará la trampa desde el origen.</div>
+    </div>
+    <div class="code-gate">
+      <div class="cg-label">// INGRESA EL CÓDIGO FINAL DE ESCAPE //</div>
+      <div class="cg-txt">El código fue mostrado al completar el último nivel. Ingrésalo exactamente como aparecía — en mayúsculas, sin espacios extras.</div>
+      <input class="cg-input" id="final-code-input" type="text" placeholder="Ingresa el código de escape final..." autocomplete="off" spellcheck="false" />
+      <button class="cg-btn" onclick="checkFinalCode()">▶ DESACTIVAR TRAMPA</button>
+      <div class="cg-err" id="fcg-err">CÓDIGO INCORRECTO — LA TRAMPA PERMANECE ACTIVA. REINICIANDO...</div>
+    </div>
+  `;
+  setTimeout(()=>{
+    const inp = document.getElementById('final-code-input');
+    if(inp){ inp.addEventListener('keydown',(e)=>{if(e.key==='Enter') checkFinalCode();}); }
+  },100);
+}
+
+function checkFinalCode(){
+  const inp = document.getElementById('final-code-input');
+  if(!inp) return;
+  const val = inp.value.trim().toUpperCase();
+  const expected = LEVELS[6].code.toUpperCase();
+  if(val === expected){
+    showFinal();
+  } else {
+    globalFailures++;
+    const err = document.getElementById('fcg-err');
+    if(err) err.style.display='block';
+    inp.style.borderColor='var(--red)';
+    setTimeout(()=>{
+      triggerDeath('// TRAMPA REACTIVADA //', `Código de escape incorrecto. La VON NEUMANN TRAP detectó la intrusión y se reactivó. Todos los registros han sido eliminados. Debes comenzar desde el principio.`);
+    }, 1800);
+  }
+}
+
+function showFinal(){
+  document.getElementById('game-area').style.display='none';
+  clearInterval(timerInterval);
+  gameActive=false;
+  const fs=document.getElementById('final-screen');
+  fs.style.display='block';
+  const prog=document.getElementById('prog');
+  let ph='';
+  for(let i=0;i<7;i++) ph+=`<div class="ps done"></div>`;
+  prog.innerHTML=ph;
+  const badge=document.getElementById('lvl-badge');
+  if(badge) badge.textContent='7/7 COMPLETADO';
+  const elapsed=TOTAL_TIME-timeLeft;
+  const em=Math.floor(elapsed/60), es=elapsed%60;
+
+  fs.innerHTML=`
+    <div class="ft">// ESCAPE COMPLETADO //</div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:16px;letter-spacing:1px">TODOS LOS SISTEMAS RESTAURADOS — VON NEUMANN TRAP DESACTIVADA<br>Tiempo empleado: ${pad(em)}:${pad(es)}</div>
+    <div class="fgrid">
+      ${LEVELS.map((L,i)=>`<div class="fcard"><div class="fcard-lv">NIVEL ${i+1}</div><div class="fcard-code">${L.code}</div></div>`).join('')}
+    </div>
+    <div class="ftxt">
+      Arquitectura Von Neumann · Estados de proceso · Fallo de página · LRU<br>
+      Fragmentación externa · Round Robin · Ciclo de refresco DRAM<br><br>
+      <span style="color:var(--green)">CONOCIMIENTO ADQUIRIDO. SISTEMA OPERATIVO REINICIADO CON ÉXITO.</span>
+    </div>
+    <button class="ds-btn" style="margin-top:16px;border-color:var(--green);color:var(--green)" onclick="hardReset()">▶ JUGAR DE NUEVO</button>
+  `;
+  fs.scrollIntoView({behavior:'smooth'});
+}
+
+startTimer();
+renderLevel();
+</script>
